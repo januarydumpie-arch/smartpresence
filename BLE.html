@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SmartPresence - Student Portal Proof of Concept</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin: 10px 0 5px; color: #555; }
+        input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { width: 100%; padding: 12px; background: #007bff; border: none; color: white; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #0056b3; }
+        #status { margin-top: 15px; padding: 10px; border-radius: 4px; text-align: center; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Student Portal (PoC)</h2>
+    
+    <label for="name">Full Name</label>
+    <input type="text" id="name" placeholder="Enter student name">
+
+    <label for="idNum">Student ID Number</label>
+    <input type="text" id="idNum" placeholder="Enter ID number">
+
+    <label for="macAddr">Phone Bluetooth MAC Address</label>
+    <input type="text" id="macAddr" placeholder="e.g. AA:BB:CC:DD:EE:FF">
+
+    <button onclick="sendPresenceSignal()">I'm Here</button>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    // CRITICAL: Replace this string with the IP Address shown on your I2C LCD screen!
+    const ESP32_IP = "http://111.222.3.44"; 
+
+    function sendPresenceSignal() {
+        const name = document.getElementById('name').value;
+        const id = document.getElementById('idNum').value;
+        const mac = document.getElementById('macAddr').value;
+        const statusDiv = document.getElementById('status');
+
+        if(!name || !id || !mac) {
+            alert("Please fill out all setup registration items.");
+            return;
+        }
+
+        statusDiv.style.display = "block";
+        statusDiv.style.backgroundColor = "#e2e3e5";
+        statusDiv.style.color = "#383d41";
+        statusDiv.innerText = "Sending presence verification request...";
+
+        // Format parameters cleanly into standard payload query format
+        const payload = `name=${encodeURIComponent(name)}&id=${encodeURIComponent(id)}&mac=${encodeURIComponent(mac)}`;
+
+        fetch(`${ESP32_IP}/checkin`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: payload
+        })
+        .then(response => {
+            if(response.ok) {
+                statusDiv.style.backgroundColor = "#d4edda";
+                statusDiv.style.color = "#155724";
+                statusDiv.innerText = "Success! Presence Verified on LCD.";
+            } else {
+                statusDiv.style.backgroundColor = "#f8d7da";
+                statusDiv.style.color = "#721c24";
+                statusDiv.innerText = "Verification Failed: Hardware Node out of range.";
+            }
+        })
+        .catch(err => {
+            statusDiv.style.backgroundColor = "#fff3cd";
+            statusDiv.style.color = "#856404";
+            statusDiv.innerText = "Error reaching system node backend hardware. Is your Wi-Fi matching?";
+            console.error(err);
+        });
+    }
+</script>
+
+</body>
+</html>
